@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>玲娜贝儿社交媒体影响力分析看板</title>
+<script src="https://fastly.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>if(typeof echarts==='undefined'){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"><\/script>')}</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f2f4f7;color:#1f2329;padding:14px 12px 40px;max-width:880px;margin:0 auto}
+.header{padding:4px 4px 14px}
+.header h1{font-size:17px;line-height:1.5;font-weight:600;word-break:break-word}
+.header p{font-size:12px;color:#8a8f99;margin-top:6px}
+.tabs{position:sticky;top:0;z-index:20;display:flex;gap:8px;padding:10px 12px;margin:0 -12px 12px;background:rgba(242,244,247,.94);backdrop-filter:blur(8px)}
+.tab{flex:1;text-align:center;padding:10px 0;font-size:13px;border-radius:11px;background:#fff;color:#5d626b;font-weight:500;border:1px solid #e9ecf1;transition:.16s}
+.tab.active{background:linear-gradient(135deg,#ff7ba3,#ff5c8a);color:#fff;border-color:transparent;box-shadow:0 5px 14px rgba(255,92,138,.32)}
+.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.kpi-item{background:#fff;border-radius:14px;padding:13px 12px;box-shadow:0 2px 10px rgba(17,24,39,.05)}
+.kpi-item .num{font-size:19px;font-weight:700;color:#ff5c8a;line-height:1.25}
+.kpi-item .num.b{color:#5b8ff9}
+.kpi-item .label{font-size:11px;color:#8a8f99;margin-top:5px}
+.card{background:#fff;border-radius:14px;padding:13px 8px 6px;margin-bottom:12px;box-shadow:0 2px 10px rgba(17,24,39,.05)}
+.card h2{font-size:14px;font-weight:600;padding:0 8px 2px}
+.card h2 span{font-size:11px;color:#a0a4ab;font-weight:400;margin-left:6px}
+.card .sub{font-size:11px;color:#a0a4ab;padding:2px 8px 8px}
+.panel{display:none}
+.chart{width:100%;height:270px}
+.chart.tall{height:420px}
+.note{font-size:11px;color:#a0a4ab;padding:2px 8px 12px;line-height:1.7}
+.list{padding:0 8px 10px}
+.item{display:flex;gap:8px;padding:9px 0;border-bottom:1px dashed #eef0f4;font-size:12px;line-height:1.5}
+.item:last-child{border-bottom:none}
+.item .rk{flex:0 0 20px;height:20px;border-radius:6px;background:#fff0f5;color:#ff5c8a;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:600}
+.item .tt{flex:1;color:#2b2f36;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.item .vv{flex:0 0 auto;color:#8a8f99;font-size:11px;text-align:right}
+.item .vv b{color:#ff5c8a;font-weight:600}
+#boot{font-size:12px;color:#8a8f99;padding:20px}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>基于微博与小红书的玲娜贝儿社交媒体内容数据分析</h1>
+  <p>虚拟 IP 社交媒体影响力研究 · 数据可视化看板</p>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="all">总览</div>
+  <div class="tab" data-tab="xhs">小红书</div>
+  <div class="tab" data-tab="wb">微博</div>
+</div>
+
+<div id="boot" style="display:none"></div>
+
+<div class="panel" id="panel-all" style="display:block">
+  <div class="kpi" id="kpi-all"></div>
+  <div class="card"><h2>双平台笔记量占比</h2><div class="chart" id="c1"></div></div>
+  <div class="card"><h2>单条互动均值对比<span>点赞 / 评论 / 转发</span></h2><div class="chart" id="c2"></div>
+    <p class="note">微博数据源不含"收藏"字段，故收藏不参与对比。</p></div>
+  <div class="card"><h2>月度发布量趋势<span>双平台</span></h2><div class="chart" id="c3"></div></div>
+  <div class="card"><h2>情感倾向分布<span>SnowNLP</span></h2><div class="chart" id="c4"></div></div>
+  <div class="card"><h2>全量高频词 TOP15</h2><div class="chart tall" id="c5"></div></div>
+</div>
+
+<div class="panel" id="panel-xhs"></div>
+<div class="panel" id="panel-wb"></div>
+
+<script>
+const DATA = {"generated": "2026-12-03", "platforms": [{"name": "小红书", "notes": 3030, "avg_like": 622.1, "avg_comment": 50.2, "avg_collect": 155.9, "avg_repost": 134.7, "median_like": 31.0, "max_like": 392469, "hot": 238, "hot_ratio": 7.85}, {"name": "微博", "notes": 33300, "avg_like": 112.9, "avg_comment": 18.2, "avg_collect": 0.0, "avg_repost": 47.3, "median_like": 1.0, "max_like": 523353, "hot": 725, "hot_ratio": 2.18}], "sentiment": {"小红书": {"正面": {"n": 2355, "pct": 77.7}, "中性": {"n": 132, "pct": 4.4}, "负面": {"n": 543, "pct": 17.9}, "_total": 3030}, "全部": {"正面": {"n": 27678, "pct": 76.2}, "中性": {"n": 2463, "pct": 6.8}, "负面": {"n": 6189, "pct": 17.0}, "_total": 36330}, "微博": {"正面": {"n": 25323, "pct": 76.0}, "中性": {"n": 2331, "pct": 7.0}, "负面": {"n": 5646, "pct": 17.0}, "_total": 33300}}, "words": {"小红书": [["贝儿", 7839], ["玲娜", 5129], ["迪士尼", 3154], ["拼豆", 1235], ["可爱", 1077], ["挂件", 1026], ["壁纸", 982], ["达菲", 889], ["上海", 740], ["表情", 656], ["图纸", 633], ["朋友", 599], ["睡衣", 587], ["春日", 406], ["港迪", 394], ["狐狸", 387], ["系列", 382], ["圣诞", 370], ["冬日", 364], ["上迪", 362], ["公仔", 358], ["星黛露", 339], ["宝宝", 329], ["贝尔", 316], ["互动", 316], ["派对", 295], ["直接", 291], ["生日", 283], ["琳娜", 276], ["玩偶", 262], ["周边", 260], ["拍照", 247], ["夏日", 235], ["头像", 229], ["童话", 225], ["新品", 222], ["七宝", 211], ["好看", 208], ["香港", 204], ["手机", 203]], "全部": [["贝儿", 59945], ["玲娜", 46663], ["迪士尼", 31606], ["上海", 20163], ["可爱", 7397], ["达菲", 6454], ["度假区", 4085], ["朋友", 3858], ["乐园", 3618], ["玩偶", 3467], ["狐狸", 3391], ["周边", 3390], ["星黛露", 3143], ["挂件", 3108], ["生日", 2543], ["头像", 2393], ["快乐", 2329], ["一天", 2031], ["刘宇宁", 2006], ["宝贝", 1955], ["奇妙", 1873], ["壁纸", 1833], ["还有", 1707], ["看到", 1706], ["庆典", 1642], ["表情", 1561], ["宝宝", 1555], ["排队", 1527], ["游客", 1527], ["互动", 1481], ["拥有", 1306], ["哈哈哈", 1302], ["开心", 1297], ["拼豆", 1265], ["开始", 1261], ["一只", 1246], ["萌友", 1238], ["米奇", 1214], ["香港", 1209], ["春日", 1197]], "微博": [["贝儿", 52106], ["玲娜", 41534], ["迪士尼", 28452], ["上海", 19423], ["可爱", 6320], ["达菲", 5565], ["度假区", 4058], ["乐园", 3419], ["朋友", 3259], ["玩偶", 3205], ["周边", 3130], ["狐狸", 3004], ["星黛露", 2804], ["生日", 2260], ["快乐", 2173], ["头像", 2164], ["挂件", 2082], ["刘宇宁", 2002], ["一天", 1908], ["宝贝", 1881], ["奇妙", 1831], ["看到", 1591], ["还有", 1579], ["游客", 1507], ["庆典", 1460], ["排队", 1350], ["哈哈哈", 1250], ["开心", 1241], ["宝宝", 1226], ["拥有", 1221], ["萌友", 1219], ["开始", 1183], ["互动", 1165], ["销售", 1153], ["米奇", 1131], ["啊啊啊", 1123], ["网友", 1121], ["官方", 1120], ["川沙", 1087], ["特别", 1083]]}, "monthly": {"小红书": [["2021-09", 2], ["2021-10", 16], ["2021-11", 19], ["2021-12", 15], ["2022-01", 5], ["2022-02", 6], ["2022-03", 5], ["2022-04", 5], ["2022-06", 3], ["2022-07", 7], ["2022-08", 4], ["2022-09", 7], ["2022-10", 4], ["2022-11", 2], ["2022-12", 1], ["2023-01", 7], ["2023-02", 4], ["2023-03", 8], ["2023-04", 2], ["2023-05", 3], ["2023-06", 2], ["2023-07", 7], ["2023-08", 2], ["2023-09", 1], ["2023-10", 2], ["2023-11", 5], ["2023-12", 4], ["2024-01", 14], ["2024-02", 6], ["2024-03", 8], ["2024-04", 18], ["2024-05", 8], ["2024-06", 10], ["2024-07", 9], ["2024-08", 14], ["2024-09", 17], ["2024-10", 14], ["2024-11", 15], ["2024-12", 33], ["2025-01", 21], ["2025-02", 25], ["2025-03", 45], ["2025-04", 29], ["2025-05", 27], ["2025-06", 38], ["2025-07", 27], ["2025-08", 37], ["2025-09", 70], ["2025-10", 46], ["2025-11", 74], ["2025-12", 99], ["2026-01", 73], ["2026-02", 55], ["2026-03", 99], ["2026-04", 103], ["2026-05", 106], ["2026-06", 119], ["2026-07", 150], ["2026-08", 182], ["2026-09", 283], ["2026-10", 244], ["2026-11", 635], ["2026-12", 57]], "全部": [["2021-03", 4], ["2021-04", 3], ["2021-05", 1], ["2021-06", 1], ["2021-07", 2], ["2021-08", 2], ["2021-09", 722], ["2021-10", 1028], ["2021-11", 892], ["2021-12", 1041], ["2022-01", 718], ["2022-02", 745], ["2022-03", 603], ["2022-04", 384], ["2022-05", 396], ["2022-06", 468], ["2022-07", 697], ["2022-08", 723], ["2022-09", 937], ["2022-10", 661], ["2022-11", 526], ["2022-12", 600], ["2023-01", 568], ["2023-02", 564], ["2023-03", 601], ["2023-04", 712], ["2023-05", 593], ["2023-06", 604], ["2023-07", 598], ["2023-08", 495], ["2023-09", 477], ["2023-10", 373], ["2023-11", 396], ["2023-12", 539], ["2024-01", 436], ["2024-02", 451], ["2024-03", 531], ["2024-04", 537], ["2024-05", 579], ["2024-06", 488], ["2024-07", 359], ["2024-08", 445], ["2024-09", 589], ["2024-10", 528], ["2024-11", 549], ["2024-12", 368], ["2025-01", 321], ["2025-02", 461], ["2025-03", 459], ["2025-04", 477], ["2025-05", 415], ["2025-06", 442], ["2025-07", 478], ["2025-08", 377], ["2025-09", 638], ["2025-10", 517], ["2025-11", 491], ["2025-12", 568], ["2026-01", 351], ["2026-02", 580], ["2026-03", 549], ["2026-04", 319], ["2026-05", 521], ["2026-06", 680], ["2026-07", 591], ["2026-08", 467], ["2026-09", 992], ["2026-10", 853], ["2026-11", 1113], ["2026-12", 57]], "微博": [["2021-03", 4], ["2021-04", 3], ["2021-05", 1], ["2021-06", 1], ["2021-07", 2], ["2021-08", 2], ["2021-09", 720], ["2021-10", 1012], ["2021-11", 873], ["2021-12", 1026], ["2022-01", 713], ["2022-02", 739], ["2022-03", 598], ["2022-04", 379], ["2022-05", 396], ["2022-06", 465], ["2022-07", 690], ["2022-08", 719], ["2022-09", 930], ["2022-10", 657], ["2022-11", 524], ["2022-12", 599], ["2023-01", 561], ["2023-02", 560], ["2023-03", 593], ["2023-04", 710], ["2023-05", 590], ["2023-06", 602], ["2023-07", 591], ["2023-08", 493], ["2023-09", 476], ["2023-10", 371], ["2023-11", 391], ["2023-12", 535], ["2024-01", 422], ["2024-02", 445], ["2024-03", 523], ["2024-04", 519], ["2024-05", 571], ["2024-06", 478], ["2024-07", 350], ["2024-08", 431], ["2024-09", 572], ["2024-10", 514], ["2024-11", 534], ["2024-12", 335], ["2025-01", 300], ["2025-02", 436], ["2025-03", 414], ["2025-04", 448], ["2025-05", 388], ["2025-06", 404], ["2025-07", 451], ["2025-08", 340], ["2025-09", 568], ["2025-10", 471], ["2025-11", 417], ["2025-12", 469], ["2026-01", 278], ["2026-02", 525], ["2026-03", 450], ["2026-04", 216], ["2026-05", 415], ["2026-06", 561], ["2026-07", 441], ["2026-08", 285], ["2026-09", 709], ["2026-10", 609], ["2026-11", 478]]}, "levels": {"小红书": [["0", 197], ["1-99", 1816], ["100-499", 610], ["500-999", 169], ["1000-4999", 193], ["5000+", 45]], "微博": [["0", 14101], ["1-99", 16364], ["100-499", 1704], ["500-999", 406], ["1000-4999", 625], ["5000+", 100]]}, "top": {"小红书": [{"t": "爱玲娜贝儿一辈子了", "l": 392469, "c": 3180, "r": 18834}, {"t": "贝儿马上18岁生日了，今天带她去试一下生日", "l": 135639, "c": 13348, "r": 12946}, {"t": "时隔多年又再次见到“村长爸爸”，当年的小", "l": 58914, "c": 891, "r": 563}, {"t": "抢到一只“玲娜贝儿”～～", "l": 42289, "c": 4781, "r": 0}, {"t": "谨以此信致 18 岁的贝儿", "l": 40731, "c": 1445, "r": 2212}, {"t": "第一次去迪士尼玩的姐妹码住了！保姆级攻略", "l": 37755, "c": 324, "r": 20828}, {"t": "玲娜贝儿怎么可以这样子！", "l": 28714, "c": 1637, "r": 12744}, {"t": "玲娜贝儿 马克笔手绘卡通简笔画素材教程", "l": 26078, "c": 170, "r": 1116}, {"t": "玲娜贝儿演过琅琊榜的一些证据", "l": 25648, "c": 2938, "r": 14952}, {"t": "玲娜贝儿你怎么敢的啊！那可是大老板啊！！", "l": 21325, "c": 609, "r": 3771}], "微博": [{"t": "我居然开到玲娜贝儿款百事无糖上海迪士尼度假区10岁生日庆典纪", "l": 523353, "c": 74971, "r": 1000000}, {"t": "玲娜贝儿穿新衣服第一天👉🏻第二天👉🏻第三天 ​", "l": 123046, "c": 11775, "r": 34131}, {"t": "#一天花掉一万五中产家长的迪士尼苦旅# #被暑期迪士尼收割的", "l": 49682, "c": 4340, "r": 1200}, {"t": "大家好，我是玲娜贝儿被下跪求婚和达菲玫玫被骂“丑八怪”的见证", "l": 45926, "c": 2335, "r": 4446}, {"t": "玲娜贝儿超话 有个小姐姐见贝儿太激动哭了 贝儿给她摸摸头抱", "l": 33151, "c": 1761, "r": 5392}, {"t": "【全球首发】备受期待的达菲新朋友——玲娜贝儿（LinaBel", "l": 27385, "c": 4799, "r": 18538}, {"t": "公主又回城堡啦~ 我的快乐老家迪士尼#带着微博去旅行##冰雪", "l": 24440, "c": 1516, "r": 2882}, {"t": "【#游客摸玲娜贝儿头部被大声呵止#】7月9日，上海迪士尼乐园", "l": 21891, "c": 933, "r": 166}, {"t": "恰逢七月阳光正好，世界时装之苑ELLE来到上海迪士尼度假区，", "l": 19222, "c": 2019, "r": 5643}, {"t": "【#95后女生收藏数百只星黛露#：从世界各地搜罗，#95后女", "l": 16635, "c": 1271, "r": 697}]}, "bad_time": 79};
+init(DATA);
+
+const PINK = '#ff5c8a', BLUE = '#5b8ff9', ORANGE = '#ffb454', GREEN = '#3ec9a7', PURPLE = '#9b8cff';
+const CHARTS = {};
+const PANEL_PENDING = {};
+
+function cget(id){
+  if(!CHARTS[id]){ CHARTS[id] = echarts.init(document.getElementById(id)); }
+  return CHARTS[id];
+}
+function fmt(n){
+  n = Number(n) || 0;
+  return n.toLocaleString('en-US');
+}
+function kpiBox(items){
+  return items.map(function(it){
+    return '<div class="kpi-item"><div class="num ' + (it.c || '') + '">' + it.v +
+           '</div><div class="label">' + it.l + '</div></div>';
+  }).join('');
+}
+function findBy(list, name){
+  for(var i=0;i<list.length;i++){ if(list[i].name === name) return list[i]; }
+  return null;
+}
+
+function init(D){
+  var P = D.platforms || [];
+  var xhs = findBy(P, '小红书');
+  var wb  = findBy(P, '微博');
+
+  /* ---------- 总览 KPI ---------- */
+  var total = 0;
+  P.forEach(function(p){ total += p.notes; });
+  var sentAll = (D.sentiment && D.sentiment['全部']) || {};
+  var posPct = sentAll['正面'] ? sentAll['正面'].pct : 0;
+  document.getElementById('kpi-all').innerHTML = kpiBox([
+    {v: fmt(total), l: '有效笔记总量'},
+    {v: fmt(xhs ? xhs.notes : 0), l: '小红书笔记数', c: 'b'},
+    {v: fmt(wb ? wb.notes : 0), l: '微博笔记数', c: 'b'},
+    {v: posPct + '%', l: '整体正面情感占比'}
+  ]);
+
+  /* ---------- 总览 图1 占比 ---------- */
+  cget('c1').setOption({
+    tooltip: {trigger: 'item', formatter: '{b}<br/>{c} 篇 ({d}%)'},
+    legend: {bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: {fontSize: 11}},
+    series: [{
+      type: 'pie', radius: ['42%', '66%'], center: ['50%', '44%'],
+      itemStyle: {borderColor: '#fff', borderWidth: 3},
+      label: {formatter: '{b}\n{d}%', fontSize: 11},
+      data: P.map(function(p, i){
+        return {name: p.name, value: p.notes, itemStyle: {color: i === 0 ? PINK : BLUE}};
+      })
+    }]
+  });
+
+  /* ---------- 总览 图2 互动均值 ---------- */
+  cget('c2').setOption({
+    grid: {left: 10, right: 16, top: 36, bottom: 6, containLabel: true},
+    tooltip: {trigger: 'axis'},
+    legend: {top: 0, itemWidth: 10, itemHeight: 10, textStyle: {fontSize: 11}},
+    xAxis: {type: 'category', data: ['平均点赞', '平均评论', '平均转发'], axisLabel: {fontSize: 11}},
+    yAxis: {type: 'value', axisLabel: {fontSize: 10}},
+    series: P.map(function(p, i){
+      return {
+        name: p.name, type: 'bar', barWidth: 18, barGap: '20%',
+        itemStyle: {borderRadius: [6,6,0,0], color: i === 0 ? PINK : BLUE},
+        data: [p.avg_like, p.avg_comment, p.avg_repost]
+      };
+    })
+  });
+
+  /* ---------- 总览 图3 月度趋势 ---------- */
+  var allM = (D.monthly && D.monthly['全部']) || [];
+  var mx = {}, mw = {};
+  ((D.monthly && D.monthly['小红书']) || []).forEach(function(r){ mx[r[0]] = r[1]; });
+  ((D.monthly && D.monthly['微博']) || []).forEach(function(r){ mw[r[0]] = r[1]; });
+  var months = allM.map(function(r){ return r[0]; });
+  cget('c3').setOption({
+    grid: {left: 8, right: 14, top: 34, bottom: 6, containLabel: true},
+    tooltip: {trigger: 'axis'},
+    legend: {top: 0, itemWidth: 10, itemHeight: 10, textStyle: {fontSize: 11}},
+    xAxis: {type: 'category', data: months, axisLabel: {fontSize: 9, rotate: 60, interval: 'auto'}, boundaryGap: false},
+    yAxis: {type: 'value', axisLabel: {fontSize: 10}},
+    series: [
+      {name: '小红书', type: 'line', smooth: true, showSymbol: false, lineStyle: {width: 2, color: PINK}, itemStyle: {color: PINK}, areaStyle: {opacity: .10}, data: months.map(function(m){ return mx[m] || 0; })},
+      {name: '微博', type: 'line', smooth: true, showSymbol: false, lineStyle: {width: 2, color: BLUE}, itemStyle: {color: BLUE}, areaStyle: {opacity: .10}, data: months.map(function(m){ return mw[m] || 0; })}
+    ]
+  });
+
+  /* ---------- 总览 图4 情感 ---------- */
+  var sKeys = ['全部', '小红书', '微博'].filter(function(k){ return D.sentiment && D.sentiment[k]; });
+  var sName = {'全部': '全量', '小红书': '小红书', '微博': '微博'};
+  cget('c4').setOption({
+    grid: {left: 10, right: 16, top: 36, bottom: 6, containLabel: true},
+    tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}, valueFormatter: function(v){ return v + '%'; }},
+    legend: {top: 0, itemWidth: 10, itemHeight: 10, textStyle: {fontSize: 11}},
+    xAxis: {type: 'value', max: 100, axisLabel: {fontSize: 10, formatter: '{value}%'}},
+    yAxis: {type: 'category', data: sKeys.map(function(k){ return sName[k]; }), axisLabel: {fontSize: 11}},
+    series: ['正面', '中性', '负面'].map(function(lb, i){
+      var color = [GREEN, ORANGE, '#ff7b7b'][i];
+      return {
+        name: lb, type: 'bar', stack: 'x', barWidth: 22,
+        itemStyle: {color: color},
+        label: {show: true, fontSize: 10, color: '#fff', formatter: function(p){ return p.value > 8 ? p.value + '%' : ''; }},
+        data: sKeys.map(function(k){ return D.sentiment[k][lb].pct; })
+      };
+    })
+  });
+
+  /* ---------- 总览 图5 词频 ---------- */
+  var wAll = ((D.words && D.words['全部']) || []).slice(0, 15).reverse();
+  cget('c5').setOption({
+    grid: {left: 8, right: 40, top: 10, bottom: 6, containLabel: true},
+    tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}},
+    xAxis: {type: 'value', axisLabel: {fontSize: 10}},
+    yAxis: {type: 'category', data: wAll.map(function(r){ return r[0]; }), axisLabel: {fontSize: 11}},
+    series: [{
+      type: 'bar', barWidth: 12, data: wAll.map(function(r){ return r[1]; }),
+      itemStyle: {borderRadius: [0,6,6,0], color: PURPLE},
+      label: {show: true, position: 'right', fontSize: 10, color: '#a0a4ab'}
+    }]
+  });
+
+  /* ---------- 平台页 ---------- */
+  buildPlatform('xhs', '小红书', xhs, D);
+  buildPlatform('wb', '微博', wb, D);
+
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('active'); });
+      t.classList.add('active');
+      var key = t.dataset.tab;
+      ['all', 'xhs', 'wb'].forEach(function(k){
+        document.getElementById('panel-' + k).style.display = (k === key) ? 'block' : 'none';
+      });
+      if(PANEL_PENDING[key]){
+        PANEL_PENDING[key]();
+        delete PANEL_PENDING[key];
+      }
+      setTimeout(function(){
+        Object.keys(CHARTS).forEach(function(k){ CHARTS[k].resize(); });
+      }, 60);
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    });
+  });
+
+  window.addEventListener('resize', function(){
+    Object.keys(CHARTS).forEach(function(k){ CHARTS[k].resize(); });
+  });
+
+  var h = (location.hash || '').replace('#', '');
+  var ht = document.querySelector('.tab[data-tab="' + h + '"]');
+  if(ht){ ht.click(); }
+}
+
+function buildPlatform(key, name, p, D){
+  var panel = document.getElementById('panel-' + key);
+  if(!p){ panel.innerHTML = '<p class="note">该平台暂无数据</p>'; return; }
+
+  panel.innerHTML =
+    '<div class="kpi" id="kpi-' + key + '"></div>' +
+    '<div class="card"><h2>高频词汇 TOP20<span>' + name + '</span></h2><div class="chart tall" id="' + key + '-word"></div></div>' +
+    '<div class="card"><h2>月度发布量</h2><div class="chart" id="' + key + '-trend"></div></div>' +
+    '<div class="card"><h2>点赞量级分布<span>长尾结构</span></h2><div class="chart" id="' + key + '-level"></div></div>' +
+    '<div class="card"><h2>情感倾向</h2><div class="chart" id="' + key + '-sent"></div></div>' +
+    '<div class="card"><h2>爆款笔记 TOP10<span>按点赞排序</span></h2><div class="list" id="' + key + '-top"></div></div>';
+
+  document.getElementById('kpi-' + key).innerHTML = kpiBox([
+    {v: fmt(p.notes), l: '笔记数量'},
+    {v: fmt(p.avg_like), l: '平均点赞'},
+    {v: fmt(p.avg_comment), l: '平均评论'},
+    {v: p.hot_ratio + '%', l: '爆款率（赞≥1000）'}
+  ]);
+
+  PANEL_PENDING[key] = function(){
+  var W = ((D.words && D.words[name]) || []).slice(0, 20).reverse();
+  cget(key + '-word').setOption({
+    grid: {left: 8, right: 44, top: 10, bottom: 6, containLabel: true},
+    tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}},
+    xAxis: {type: 'value', axisLabel: {fontSize: 10}},
+    yAxis: {type: 'category', data: W.map(function(r){ return r[0]; }), axisLabel: {fontSize: 11}},
+    series: [{
+      type: 'bar', barWidth: 12, data: W.map(function(r){ return r[1]; }),
+      itemStyle: {borderRadius: [0,6,6,0], color: key === 'xhs' ? PINK : BLUE},
+      label: {show: true, position: 'right', fontSize: 10, color: '#a0a4ab'}
+    }]
+  });
+
+  var M = ((D.monthly && D.monthly[name]) || []);
+  cget(key + '-trend').setOption({
+    grid: {left: 8, right: 14, top: 20, bottom: 6, containLabel: true},
+    tooltip: {trigger: 'axis'},
+    xAxis: {type: 'category', data: M.map(function(r){ return r[0]; }), boundaryGap: false,
+            axisLabel: {fontSize: 9, rotate: 60, interval: 'auto'}},
+    yAxis: {type: 'value', axisLabel: {fontSize: 10}},
+    series: [{
+      type: 'line', smooth: true, showSymbol: false,
+      lineStyle: {width: 2.4, color: key === 'xhs' ? PINK : BLUE},
+      itemStyle: {color: key === 'xhs' ? PINK : BLUE},
+      areaStyle: {opacity: .12},
+      data: M.map(function(r){ return r[1]; })
+    }]
+  });
+
+  var L = ((D.levels && D.levels[name]) || []);
+  cget(key + '-level').setOption({
+    grid: {left: 10, right: 16, top: 20, bottom: 6, containLabel: true},
+    tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}},
+    xAxis: {type: 'category', data: L.map(function(r){ return r[0]; }), axisLabel: {fontSize: 10, rotate: 20}},
+    yAxis: {type: 'value', axisLabel: {fontSize: 10}},
+    series: [{
+      type: 'bar', barWidth: 26, data: L.map(function(r){ return r[1]; }),
+      itemStyle: {borderRadius: [6,6,0,0], color: '#ffb454'},
+      label: {show: true, position: 'top', fontSize: 10, color: '#a0a4ab'}
+    }]
+  });
+
+  var S = (D.sentiment && D.sentiment[name]) || null;
+  if(S){
+    cget(key + '-sent').setOption({
+      tooltip: {trigger: 'item', formatter: '{b}<br/>{c} 篇 ({d}%)'},
+      legend: {bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: {fontSize: 11}},
+      series: [{
+        type: 'pie', radius: ['40%', '64%'], center: ['50%', '44%'],
+        itemStyle: {borderColor: '#fff', borderWidth: 3},
+        label: {formatter: '{b} {d}%', fontSize: 11},
+        data: ['正面', '中性', '负面'].map(function(lb, i){
+          return {name: lb, value: S[lb].n, itemStyle: {color: [GREEN, ORANGE, '#ff7b7b'][i]}};
+        })
+      }]
+    });
+  }
+
+  var T = ((D.top && D.top[name]) || []);
+  document.getElementById(key + '-top').innerHTML = T.map(function(it, i){
+    return '<div class="item"><div class="rk">' + (i + 1) + '</div>' +
+           '<div class="tt">' + (it.t || '') + '</div>' +
+           '<div class="vv"><b>' + fmt(it.l) + '</b> 赞<br/>' + fmt(it.c) + ' 评</div></div>';
+  }).join('') || '<p class="note">暂无数据</p>';
+  };
+}
+</script>
+</body>
+</html>
